@@ -1387,7 +1387,7 @@ jobs:
           FPMAP="-ffile-prefix-map=$ROOT_REAL_PATH=."
 
           # KCFLAGS
-          KCFLAGS="$MAP $FPMAP -no-canonical-prefixes -O2 -pipe -Wno-error -fno-stack-protector -D__ANDROID_COMMON_KERNEL__"
+          KCFLAGS="$MAP $FPMAP -no-canonical-prefixes -g -O2 -pipe -Wno-error -fno-stack-protector -D__ANDROID_COMMON_KERNEL__"
           KCPPFLAGS="$MPMAP"
 
           MAKE_ARGS=(
