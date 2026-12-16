@@ -773,9 +773,14 @@ jobs:
           grep -nE '^(REPO_OWNER|REPO_NAME|REPO_BRANCH|KSU_VERSION_API|KSU_VERSION_FULL|VERSION_TAG|GIT_BIN|CURL_BIN)' kernel/kbuild-config/version.mk
           echo "::endgroup::"
 
-      - name: Force -g debug info on SukiSU objects
+      - name: Keep DWARF in SukiSU unity object for gendwarfksyms
         run: |
-          printf "\nccflags-y += -g\n" >> kernel_workspace/kernel_platform/KernelSU/kernel/Makefile
+          set -euo pipefail
+          CFLAGS_MK="kernel_workspace/kernel_platform/KernelSU/kernel/kbuild-config/cflags.mk"
+          test -f "$CFLAGS_MK"
+          grep -q -- '-g0 -fno-unwind-tables' "$CFLAGS_MK"
+          sed -i 's/CFLAGS_core\/init.o += -g0 -fno-unwind-tables/CFLAGS_core\/init.o += -g -fno-unwind-tables/' "$CFLAGS_MK"
+          grep -n -- '-g -fno-unwind-tables' "$CFLAGS_MK"
       - name: Apply Patches SukiSU Nova
         env:
           FILE: ${{ github.event.inputs.FILE }}
@@ -1477,15 +1482,19 @@ jobs:
       - name: Apply KPX and Replace Image
         if: ${{ github.event.inputs.KPM != 'N/A' }}
         run: |
+          set -euo pipefail
           KPM_DIR="${GITHUB_WORKSPACE}/kernel_workspace/SukiSU_patch/kpm"
-          # KPM_DIR="${GITHUB_WORKSPACE}/kernel_workspace/Action-Build/patches/kpm"
           KPN_DIR="${GITHUB_WORKSPACE}/kernel_workspace/Action-Build/patches/kpn"
           OUT_DIR="${GITHUB_WORKSPACE}/kernel_workspace/kernel_platform/out/Final-Image-Find"
           cd "${OUT_DIR}"
           if [ "${{ github.event.inputs.KPM }}" = "KPM" ]; then
-            cp "${KPM_DIR}/patch_linux" .
-            chmod +x patch_linux
-            ./patch_linux
+            cp "${KPM_DIR}/kptools-linux" ./kptools-linux
+            cp "${KPM_DIR}/kpimg" ./kpimg
+            chmod +x ./kptools-linux
+            ./kptools-linux -v -k ./kpimg
+            ./kptools-linux -p -i ./Image -k ./kpimg -o ./oImage -s 123
+            ./kptools-linux -l -i ./oImage | tee kpm_patch_check.txt
+            grep -q '^patched=true' kpm_patch_check.txt
           else
             cp "${KPN_DIR}/kptools-linux" "${KPN_DIR}/kpimg-linux" .
             chmod +x ./kptools-linux
