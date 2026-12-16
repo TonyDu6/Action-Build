@@ -394,7 +394,7 @@ jobs:
       - name: Create and Enable 3G Swap
         run: |
           sudo swapoff -a
-          SWAP="$GITHUB_WORKSPACE/../swapfile"
+          SWAP="$GITHUB_WORKSPACE/swapfile"
           sudo fallocate -l 3G "$SWAP" || sudo dd if=/dev/zero of="$SWAP" bs=1M count=3072
           sudo chmod 600 "$SWAP"
           sudo mkswap "$SWAP"
