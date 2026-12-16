@@ -40,18 +40,15 @@ jobs:
           set -uo pipefail
           cd work
           rm -f patch.log oImage
-          ./patch_linux > patch.log 2>&1
-          rc=$?
-          echo "patch_linux exit=$rc"
-          cat patch.log || true
-          ls -la
-          if [ ! -s oImage ]; then
-            echo "patch_linux did not produce oImage; trying kptools-linux directly"
-            ./kptools-linux -p -i Image.orig -k kpimg -o oImage -s 123
-          fi
+          echo "=== kpimg info ==="
+          ./kptools-linux -l -k kpimg | tee -a patch.log
+          echo "=== patching with kptools-linux ==="
+          ./kptools-linux -p -i Image.orig -k kpimg -o oImage -s 123 2>&1 | tee -a patch.log
+          test "$(wc -c < patch.log)" -gt 0
           test -s oImage
           echo "=== patched image patch list ==="
           ./kptools-linux -l -i oImage | tee after.log
+          grep -q '^patched=true' after.log
           cp oImage Image
           sha256sum Image.orig Image | tee sha256.txt
 
@@ -84,6 +81,7 @@ jobs:
           path: |
             SukiSU-Nova-35175-OnePlus-15-6.12.23-A16-AnyKernel3-KPM.zip
             work/after.log
+            work/patch.log
             work/sha256.txt
             zip.sha256
           if-no-files-found: error
