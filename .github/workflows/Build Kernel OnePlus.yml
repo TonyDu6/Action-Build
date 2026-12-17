@@ -499,12 +499,25 @@ jobs:
           echo "使用$MANIFEST_REPO/$MANIFEST_REPO_NAME($MANIFEST_BRANCH)初始化仓库..."
           repo init -u "$BASE_URL" -b "$MANIFEST_BRANCH" -m "${FILE}.xml" --depth=1 --no-clone-bundle --no-tags
           sed -i -e '/prebuilts\/asuite"/{/ks-kernel\.lnx\.5\.0\.r3-rel/d}' -e '/tools\/tradefederation\/prebuilts"/{/ks-kernel\.lnx\.5\.0\.r3-rel/d}' ".repo/manifests/${FILE}.xml"
-          sed -i '/android_kernel_common_oneplus_sm8850/s#revision="[^"]*"#revision="188c695beb6df4f4f85e647aedda9e76327686ac"#' ".repo/manifests/${FILE}.xml"
+          # Build-specific source pins. Only oneplus_15 uses common g188c695 (6.12.23).
+          if [ "$FILE" = "oneplus_15" ]; then
+            sed -i '/android_kernel_common_oneplus_sm8850/s#revision="[^"]*"#revision="188c695beb6df4f4f85e647aedda9e76327686ac"#' ".repo/manifests/${FILE}.xml"
+          fi
+          # OnePlus 13 PJZ110 6.6.66: match the public v15.0.0_oneplus_13 branch snapshot (reference banner g9920459dfb00, -4k, 4K pages).
+          if [ "$FILE" = "oneplus_13_b" ]; then
+            sed -i '/name="android_kernel_common_oneplus_sm8750"/s#revision="[^"]*"#revision="9920459dfb0080dd8a81c41d95701483857f804a"#' ".repo/manifests/${FILE}.xml"
+            sed -i '/name="android_kernel_oneplus_sm8750"/s#revision="[^"]*"#revision="d09a875fd283664a4ad3a8722fb608356985dab1"#' ".repo/manifests/${FILE}.xml"
+            sed -i '/name="android_kernel_modules_and_devicetree_oneplus_sm8750"/s#revision="[^"]*"#revision="a85bac41e21a790e216039cde1d34a6c5d6416d1"#' ".repo/manifests/${FILE}.xml"
+            echo "Pinned OnePlus 13 6.6.66 revisions:"
+            grep -E 'android_kernel_(common_)?oneplus_sm8750|android_kernel_modules_and_devicetree_oneplus_sm8750' ".repo/manifests/${FILE}.xml" | head -3
+          fi
           repo sync -c -j$(nproc) --no-clone-bundle --no-tags --force-sync
-          cd kernel_platform/common
-          git fetch --depth=1 origin 188c695beb6df4f4f85e647aedda9e76327686ac || git fetch origin 188c695beb6df4f4f85e647aedda9e76327686ac
-          git checkout 188c695beb6df4f4f85e647aedda9e76327686ac
-          cd "$GITHUB_WORKSPACE/kernel_workspace"
+          if [ "$FILE" = "oneplus_15" ]; then
+            cd kernel_platform/common
+            git fetch --depth=1 origin 188c695beb6df4f4f85e647aedda9e76327686ac || git fetch origin 188c695beb6df4f4f85e647aedda9e76327686ac
+            git checkout 188c695beb6df4f4f85e647aedda9e76327686ac
+            cd "$GITHUB_WORKSPACE/kernel_workspace"
+          fi
 
           KERNEL_REPOS=""
           KERNEL_REPOS_PATH=$(find . -type f -name "build.config.msm.common" | head -n 1)
@@ -1395,7 +1408,7 @@ jobs:
           FPMAP="-ffile-prefix-map=$ROOT_REAL_PATH=."
 
           # KCFLAGS
-          KCFLAGS="$MAP $FPMAP -no-canonical-prefixes -g -O2 -pipe -Wno-error -fno-stack-protector -D__ANDROID_COMMON_KERNEL__"
+          KCFLAGS="$MAP $FPMAP -no-canonical-prefixes -O2 -pipe -Wno-error -fno-stack-protector -D__ANDROID_COMMON_KERNEL__"
           KCPPFLAGS="$MPMAP"
 
           MAKE_ARGS=(
